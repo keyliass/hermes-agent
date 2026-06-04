@@ -24,6 +24,10 @@ def _is_kimi_k2_model(model: str | None) -> bool:
     return _flat_model_name(model).startswith("kimi-k2")
 
 
+def _is_mimo_model(model: str | None) -> bool:
+    return _flat_model_name(model).startswith("mimo-")
+
+
 def _is_deepseek_thinking_model(model: str | None) -> bool:
     m = _flat_model_name(model)
     if m.startswith("deepseek-v") and not m.startswith("deepseek-v3"):
@@ -74,6 +78,15 @@ class OpenCodeGoProfile(ProviderProfile):
                 top_level["reasoning_effort"] = "high"
             elif effort in {"low", "medium", "high"}:
                 top_level["reasoning_effort"] = effort
+            return extra_body, top_level
+
+        if _is_mimo_model(model):
+            # MiMo: thinking.type enabled|disabled only (no reasoning_effort).
+            # Must live in extra_body — OpenAI SDK rejects top-level `thinking`.
+            if not isinstance(reasoning_config, dict):
+                return extra_body, top_level
+            enabled = reasoning_config.get("enabled") is not False
+            extra_body["thinking"] = {"type": "enabled" if enabled else "disabled"}
             return extra_body, top_level
 
         if not _is_deepseek_thinking_model(model):
